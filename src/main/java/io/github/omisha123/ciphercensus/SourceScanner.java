@@ -62,31 +62,33 @@ public class SourceScanner {
         }
 
         List<Finding> findings = new ArrayList<>();
-        // variable name -> (api, algorithm), so keyGen.initialize(1024) knows it is RSA
-        Map<String, String[]> variables = new HashMap<>();
+        for (var callable : cu.findAll(com.github.javaparser.ast.body.CallableDeclaration.class)) {
+            // variable name -> (api, algorithm) scoped per method/constructor
+            Map<String, String[]> variables = new HashMap<>();
 
-        for (MethodCallExpr call : cu.findAll(MethodCallExpr.class)) {
-            if (isCryptoFactoryCall(call)) {
-                String api = call.getScope().get().toString();
-                String algorithm = firstArgAsString(call);
-                int line = call.getBegin().map(p -> p.line).orElse(-1);
-                findings.add(new Finding(Finding.Origin.SOURCE, file.toString(), line, api, algorithm, null));
+            for (MethodCallExpr call : callable.findAll(MethodCallExpr.class)) {
+                if (isCryptoFactoryCall(call)) {
+                    String api = call.getScope().get().toString();
+                    String algorithm = firstArgAsString(call);
+                    int line = call.getBegin().map(p -> p.line).orElse(-1);
+                    findings.add(new Finding(Finding.Origin.SOURCE, file.toString(), line, api, algorithm, null));
 
-                // remember the variable this result is assigned to
-                call.getParentNode()
-                        .filter(parent -> parent instanceof VariableDeclarator)
-                        .map(parent -> (VariableDeclarator) parent)
-                        .ifPresent(v -> variables.put(v.getNameAsString(), new String[]{api, algorithm}));
+                    // remember the variable this result is assigned to
+                    call.getParentNode()
+                            .filter(parent -> parent instanceof VariableDeclarator)
+                            .map(parent -> (VariableDeclarator) parent)
+                            .ifPresent(v -> variables.put(v.getNameAsString(), new String[]{api, algorithm}));
+                }
             }
-        }
 
-        for (MethodCallExpr call : cu.findAll(MethodCallExpr.class)) {
-            if (isKeySizeCall(call, variables)) {
-                String varName = ((NameExpr) call.getScope().get()).getNameAsString();
-                String[] known = variables.get(varName);
-                int size = ((IntegerLiteralExpr) call.getArgument(0)).asNumber().intValue();
-                int line = call.getBegin().map(p -> p.line).orElse(-1);
-                findings.add(new Finding(Finding.Origin.SOURCE, file.toString(), line, known[0], known[1], size));
+            for (MethodCallExpr call : callable.findAll(MethodCallExpr.class)) {
+                if (isKeySizeCall(call, variables)) {
+                    String varName = ((NameExpr) call.getScope().get()).getNameAsString();
+                    String[] known = variables.get(varName);
+                    int size = ((IntegerLiteralExpr) call.getArgument(0)).asNumber().intValue();
+                    int line = call.getBegin().map(p -> p.line).orElse(-1);
+                    findings.add(new Finding(Finding.Origin.SOURCE, file.toString(), line, known[0], known[1], size));
+                }
             }
         }
 
