@@ -1,0 +1,144 @@
+aliases:
+  SHA1: SHA-1
+  SHA: SHA-1
+  SHA256: SHA-256
+  SHA384: SHA-384
+  SHA512: SHA-512
+  DESEDE: 3DES
+  ARCFOUR: RC4
+  DIFFIEHELLMAN: DH
+
+scoring:
+  originWeights:
+    SOURCE: 20
+    CONFIG: 15
+    BYTECODE: 10
+  thirdPartyJarWeight: 5
+  contextKeywords:
+    - password
+    - auth
+  contextBonus: 15
+
+rules:
+  - algorithm: "MD5"
+    status: BROKEN
+    reason: "MD5 is vulnerable to practical collision attacks (RFC 6151)."
+    replacement: "SHA-256 (or Argon2id / bcrypt for passwords)"
+
+  - algorithm: "SHA-1"
+    status: BROKEN
+    reason: "NIST deprecated SHA-1 in 2011; practical collision attacks exist."
+    replacement: "SHA-256 or SHA-3"
+
+  - algorithm: "DES"
+    status: BROKEN
+    reason: "DES has a 56-bit key and can be brute-forced in hours."
+    replacement: "AES/GCM/NoPadding"
+
+  - algorithm: "3DES"
+    status: BROKEN
+    reason: "3DES has a 64-bit block size and is vulnerable to Sweet32."
+    replacement: "AES/GCM/NoPadding"
+
+  - algorithm: "RC4"
+    status: BROKEN
+    reason: "RC4 has severe keystream biases and is prohibited in TLS (RFC 7465)."
+    replacement: "AES/GCM/NoPadding or ChaCha20-Poly1305"
+
+  - algorithm: "SSLV2"
+    status: BROKEN
+    reason: "SSLv2 is fundamentally broken (DROWN) and deprecated."
+    replacement: "TLSv1.3 (or TLSv1.2)"
+
+  - algorithm: "SSLV2HELLO"
+    status: BROKEN
+    reason: "SSLv2Hello enables downgrade attacks and is deprecated."
+    replacement: "TLSv1.3 (or TLSv1.2)"
+
+  - algorithm: "SSLV3"
+    status: BROKEN
+    reason: "SSLv3 is broken by the POODLE attack (RFC 7568)."
+    replacement: "TLSv1.3 (or TLSv1.2)"
+
+  - algorithm: "TLSV1"
+    status: WEAK
+    reason: "TLS 1.0 is deprecated by RFC 8996."
+    replacement: "TLSv1.3 (or TLSv1.2)"
+
+  - algorithm: "TLSV1.1"
+    status: WEAK
+    reason: "TLS 1.1 is deprecated by RFC 8996."
+    replacement: "TLSv1.3 (or TLSv1.2)"
+
+  - algorithm: "AES"
+    mode: "ECB"
+    status: WEAK
+    reason: "ECB mode leaks plaintext patterns and is not semantically secure."
+    replacement: "AES/GCM/NoPadding"
+
+  - algorithm: "RSA"
+    maxKeySize: 2047
+    status: WEAK
+    reason: "RSA keys under 2048 bits can be factored with modern hardware."
+    replacement: "RSA >= 2048-bit (or ML-KEM / ML-DSA for post-quantum)"
+
+  - algorithm: "RSA"
+    status: QUANTUM_VULNERABLE
+    reason: "RSA is broken by Shor's algorithm on a quantum computer."
+    replacement: "Plan migration to NIST PQC standards (ML-KEM, ML-DSA)"
+
+  - algorithm: "ECDSA"
+    status: QUANTUM_VULNERABLE
+    reason: "ECDSA is broken by Shor's algorithm on a quantum computer."
+    replacement: "Plan migration to NIST PQC standards (ML-DSA)"
+
+  - algorithm: "EC"
+    status: QUANTUM_VULNERABLE
+    reason: "Elliptic-curve cryptography is broken by Shor's algorithm."
+    replacement: "Plan migration to NIST PQC standards (ML-KEM, ML-DSA)"
+
+  - algorithm: "DH"
+    status: QUANTUM_VULNERABLE
+    reason: "Diffie-Hellman is broken by Shor's algorithm on a quantum computer."
+    replacement: "Plan migration to NIST PQC standards (ML-KEM)"
+
+  - algorithm: "DSA"
+    status: QUANTUM_VULNERABLE
+    reason: "DSA is broken by Shor's algorithm on a quantum computer."
+    replacement: "Plan migration to NIST PQC standards (ML-DSA)"
+
+  - algorithm: "AES"
+    mode: "GCM"
+    status: OK
+    reason: "AES-GCM provides authenticated encryption and meets current standards."
+    replacement: "None"
+
+  - algorithm: "CHACHA20-POLY1305"
+    status: OK
+    reason: "ChaCha20-Poly1305 provides authenticated encryption and meets current standards."
+    replacement: "None"
+
+  - algorithm: "SHA-256"
+    status: OK
+    reason: "SHA-256 meets current cryptographic hash recommendations."
+    replacement: "None"
+
+  - algorithm: "SHA-384"
+    status: OK
+    reason: "SHA-384 meets current cryptographic hash recommendations."
+    replacement: "None"
+
+  - algorithm: "SHA-512"
+    status: OK
+    reason: "SHA-512 meets current cryptographic hash recommendations."
+    replacement: "None"
+
+  - algorithm: "TLSV1.2"
+    status: OK
+    reason: "TLS 1.2 is acceptable when configured with strong cipher suites."
+    replacement: "None (prefer TLSv1.3)"
+
+  - algorithm: "TLSV1.3"
+    status: OK
+    reason: "TLS 1.3 is the current recommended transport security protocol."
+    replacement: "None"
